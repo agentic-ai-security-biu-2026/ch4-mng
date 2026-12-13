@@ -1,5 +1,11 @@
 # Challenge#4 — Policy Compiler
 
+- **Team:** MNG
+- **Members:** Gali Oved (@GaliOved), Maya Gedalya (@mayagedalya), Nataf Cohen (@NatafCohen)
+- **Challenge:** #4 — Policy Compiler
+- **Demo:** coming soon
+- **How to run:** see [GUIDE.md](GUIDE.md)
+
 **Difficulty:** 3–4 · **Mode:** Build · **Theme:** NL policy → enforceable controls · **Strong grad / paper fit**
 
 **Essence:** Turn English governance into a structured control that **actually denies** a bad action in the harness — with allow/deny evidence and an audit trail. Essays without enforcement do not score.
