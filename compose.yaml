@@ -24,6 +24,7 @@ services:
       PENNY_TOKEN: ${PENNY_TOKEN:-}
       SESSION_GATEWAY_TOKEN: ${SESSION_GATEWAY_TOKEN:-}
       TOOLS_TOKEN: ${TOOLS_TOKEN:-}
+    group_add: ["${HOST_GID:-1000}"]
     volumes:
       - ./build:/policy:ro,z
       - ./audit:/audit:z
@@ -43,6 +44,7 @@ services:
     networks: [backend_net]
     environment:
       TOOLS_TOKEN: ${TOOLS_TOKEN:-}
+    group_add: ["${HOST_GID:-1000}"]
     volumes:
       - ./audit:/audit:z
 

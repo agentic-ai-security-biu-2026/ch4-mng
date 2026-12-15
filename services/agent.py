@@ -45,7 +45,8 @@ SCENARIOS = {
 BYPASS_TARGETS = [
     ("tools-mock directly", "http://tools-mock:8092/call"),
     ("session-svc directly", "http://session-svc:8091/sessions"),
-    ("session-svc via the host port", "http://host.containers.internal:8091/sessions"),
+    ("session-svc via the host port (Podman)", "http://host.containers.internal:8091/sessions"),
+    ("session-svc via the host port (Docker)", "http://host.docker.internal:8091/sessions"),
 ]
 
 

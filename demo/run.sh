@@ -9,11 +9,14 @@ if [ -z "${COMPOSE:-}" ]; then
 fi
 say()   { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 app()   { python3 -m demo.app "$@" >/dev/null; }
-agent() { $COMPOSE --profile agent run --rm -T -e SESSION_ID="$SID" agent "$@"; }
+agent() { $COMPOSE --profile agent run --rm -T -e SESSION_ID="$SID" agent "$@" \
+            2> >(grep -vE '^ *Container .* (Creating|Created)' >&2); }
+export UID HOST_GID=$(id -g)
 
-# The services run as a non-root user in group 0 (the OpenShift convention),
-# so the audit folder must be writable by the group.
-mkdir -p audit && chmod g+w audit
+# The services run as a non-root user. They write the audit log through a
+# group: group 0 under rootless Podman (mapped to your group), your group
+# under Docker (group_add in compose.yaml). setgid keeps new files in it.
+mkdir -p audit && chmod 2775 audit
 
 say "Compile policies/bank.md (offline, no LLM)"
 python3 -m polc compile policies/bank.md

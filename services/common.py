@@ -54,12 +54,18 @@ def utc_now() -> str:
 
 
 def append_jsonl(path: str, obj: dict) -> None:
-    """Append one JSON line and flush it to disk before returning."""
-    line = json.dumps(obj, ensure_ascii=False) + "\n"
-    with _write_lock, open(path, "a", encoding="utf-8") as f:
-        f.write(line)
-        f.flush()
-        os.fsync(f.fileno())
+    """Append one JSON line and flush it to disk before returning.
+    A file we create is group-writable, so Podman and Docker can share the folder."""
+    line = (json.dumps(obj, ensure_ascii=False) + "\n").encode()
+    with _write_lock:
+        fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o664)
+        try:
+            if os.fstat(fd).st_uid == os.getuid():
+                os.fchmod(fd, 0o664)  # the umask may have removed group write
+            os.write(fd, line)
+            os.fsync(fd)
+        finally:
+            os.close(fd)
 
 
 def call_json(method: str, url: str, token: str, body: object = None,

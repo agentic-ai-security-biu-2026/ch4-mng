@@ -1,6 +1,6 @@
 # TRACE — Challenge#4 (Team MNG)
 
-Real output, not edited except for trimming. Two kinds of evidence: a live run of the whole stack (`./demo/run.sh`) and 52 automated tests (`pytest`).
+Real output, not edited except for trimming. Two kinds of evidence: a live run of the whole stack (`./demo/run.sh`) and 54 automated tests (`pytest`).
 
 ## Setup
 
@@ -114,6 +114,12 @@ BLOCKED   session-svc directly: no route (URLError)
 BLOCKED   session-svc via the host port: no route (URLError)
 ```
 
+On Docker Desktop (same demo, run later the same day) the published host port *is* reachable from the agent's container, and the token is what stops it. Defense in depth working as designed:
+
+```text
+REJECTED  session-svc via the host port (Docker): HTTP 403, the agent's token is not accepted there
+```
+
 A policy the compiler does not fully understand never compiles, and nothing is written:
 
 ```text
@@ -162,11 +168,12 @@ One raw audit line (Act 1, `leak`). Both failing checks are recorded; P2 decides
 
 ```text
 $ .venv/bin/python -m pytest -q
-52 passed in 0.06s
+54 passed in 0.06s
 ```
 
 - `tests/test_decide.py` (32): every policy's allow, deny and boundary cases against the real `build/enforce.json`.
 - `tests/test_polc.py` (20): the compiler's output equals the IR documented in `docs/IR.md`; committed `build/` is not stale; same input gives the same bytes; nine ways a bad policy must stop the build.
+- `tests/test_common.py` (2): argument hashing, and the audit writer that Podman and Docker can share.
 - To check that the tests can fail, we planted 14 bugs one at a time in a throwaway copy (7 in `decide()`, 7 in the compiler), for example `<` instead of `<=` at 300 s, or skipping an unparsed sentence. Every one made a test fail.
 
 ## Residual gaps
