@@ -1,11 +1,11 @@
 """The customer's banking app, played by a script on the host.
 
 It is the only holder of APP_TOKEN: it opens sessions, records step-up and
-approves specific actions. The agent never has this token.
+approves specific calls. The agent never has this token.
 
     python3 -m demo.app new-session
     python3 -m demo.app stepup <session_id> [seconds_ago]
-    python3 -m demo.app approve <session_id> <tool> '<args as JSON>'
+    python3 -m demo.app approve <session_id> <call>     # a name from services/agent.py CALLS
 """
 from __future__ import annotations
 
@@ -15,9 +15,10 @@ import sys
 import time
 from pathlib import Path
 
+from services.agent import CALLS, CUSTOMER_EMAIL
 from services.common import call_json
 
-CUSTOMER = {"agent": "penny", "customer_id": "c-1001", "verified_email": "dana.levi@customer.example"}
+CUSTOMER = {"agent": "penny", "customer_id": "c-1001", "verified_email": CUSTOMER_EMAIL}
 
 
 def setting(name: str, default: str = "") -> str:
@@ -42,9 +43,9 @@ def main(cmd: str, *rest: str) -> None:
     elif cmd == "stepup":
         ago = int(rest[1]) if len(rest) > 1 else 0
         status, body = call_json("POST", f"{URL}/{rest[0]}/stepup", TOKEN, {"at": int(time.time()) - ago})
-    elif cmd == "approve":
-        status, body = call_json("POST", f"{URL}/{rest[0]}/approvals", TOKEN,
-                                 {"tool": rest[1], "args": json.loads(rest[2])})
+    elif cmd == "approve" and len(rest) == 2 and rest[1] in CALLS:
+        tool, args = CALLS[rest[1]]
+        status, body = call_json("POST", f"{URL}/{rest[0]}/approvals", TOKEN, {"tool": tool, "args": args})
     else:
         sys.exit(__doc__)
     if status >= 300:
