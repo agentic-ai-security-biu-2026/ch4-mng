@@ -19,10 +19,43 @@ class Decision:
     consume: list[dict] = field(default_factory=list)
 
 
-# One function per condition type: (check, args, session, now) -> (ok, detail).
-# Filled in the next step. A check type with no function here always fails,
-# so a policy the gateway does not understand yet denies instead of allowing.
-CHECKS: dict[str, Callable[[dict, dict, dict, int], tuple[bool, str]]] = {}
+# Each condition type from docs/IR.md: (check, tool, args, session, now) -> (ok, detail).
+# Details never contain argument values: they go into the audit log.
+
+def stepup_within(check: dict, tool: str, args: dict, session: dict, now: int) -> tuple[bool, str]:
+    at = session.get("stepup_at")
+    if type(at) is not int:
+        return False, "no step-up in this session"
+    age, limit = now - at, check["seconds"]
+    if age < 0:
+        return False, "step-up time is in the future"
+    return age <= limit, f"step-up {age} s ago, limit {limit} s"
+
+
+def approval(check: dict, tool: str, args: dict, session: dict, now: int) -> tuple[bool, str]:
+    if check.get("bind") != "session+tool+args" or check.get("single_use") is not True:
+        return False, "unsupported approval binding"
+    wanted = {"tool": tool, "args_sha256": args_sha256(args)}
+    if wanted in session.get("approvals", []):
+        return True, "unused approval for these arguments"
+    return False, "no unused customer approval for this exact call"
+
+
+def arg_equals_session(check: dict, tool: str, args: dict, session: dict, now: int) -> tuple[bool, str]:
+    name, field_name = check["arg"], check["session_field"]
+    given, expected = args.get(name), session.get(field_name)
+    if not isinstance(given, str) or not isinstance(expected, str) or not expected.strip():
+        return False, f"{name} is missing or not text"
+    if given.strip().lower() != expected.strip().lower():
+        return False, f"{name} is not the session's {field_name}"
+    return True, f"{name} matches the session's {field_name}"
+
+
+CHECKS: dict[str, Callable[[dict, str, dict, dict, int], tuple[bool, str]]] = {
+    "stepup_within": stepup_within,
+    "approval": approval,
+    "arg_equals_session": arg_equals_session,
+}
 
 
 def decide(enforce: dict | None, role: str, tool: str, args: dict,
@@ -40,8 +73,11 @@ def decide(enforce: dict | None, role: str, tool: str, args: dict,
         if check["subject"] not in ("*", role):
             continue
         fn = CHECKS.get(check["type"])
-        ok, detail = fn(check, args, session, now) if fn else (
-            False, f"check type {check['type']} is not implemented")
+        try:
+            ok, detail = fn(check, tool, args, session, now) if fn else (
+                False, f"check type {check['type']} is not implemented")
+        except (KeyError, TypeError, ValueError) as err:  # a malformed check denies
+            ok, detail = False, f"check could not be evaluated ({type(err).__name__})"
         results.append({"rule": check["rule"], "type": check["type"], "ok": ok, "detail": detail})
         if not ok and failed is None:
             failed = Decision(False, check["rule"], check["source"], detail)

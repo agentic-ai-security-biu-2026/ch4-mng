@@ -1,0 +1,2 @@
+# Only for running the tests on the host. The services themselves need no packages.
+pytest>=8
