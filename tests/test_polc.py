@@ -81,6 +81,8 @@ def test_commentary_lines_are_ignored(tmp_path):
     (APPROVAL.format("`send_mail`") + "\n" + APPROVAL.format("`wire_transfer`"), 2, "duplicate clause id P1"),
     ("- P1: Agents must not call `get_balance` with a recipient other than the customer's verified "
      "email address on file.", 1, "no recipient_arg"),
+    ("- P1: Agents must not call `send_mail` for any customer other than the customer in the current "
+     "session.", 1, "no customer_arg"),
     ("Only commentary here.", None, "no clauses found"),
 ])
 def test_bad_policy_stops_the_build(tmp_path, text, line, message):

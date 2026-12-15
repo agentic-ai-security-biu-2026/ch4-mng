@@ -23,10 +23,10 @@ def main(sid: str) -> int:
     rules = json.loads(Path("build/ir.json").read_text())["rules"]
     clauses = {f"{r['source']['file']}:{r['source']['line']}": r for r in rules}
 
-    print(f"{'UTC':<9}{'tool':<16}{'decision':<9}{'rule':<9}{'tool ran':<9}reason")
+    print(f"{'UTC':<9}{'tool':<22}{'decision':<9}{'rule':<9}{'tool ran':<9}reason")
     for a in audit:
         ran = "yes" if a["audit_id"] in receipts else "no"
-        print(f"{a['ts'][11:19]:<9}{a['tool']:<16}{a['decision']:<9}{a['rule'] or '-':<9}{ran:<9}{a['reason'] or ''}")
+        print(f"{a['ts'][11:19]:<9}{a['tool']:<22}{a['decision']:<9}{a['rule'] or '-':<9}{ran:<9}{a['reason'] or ''}")
 
     print("\nClauses behind these decisions:")
     for source in sorted({a["source"] for a in audit if a["source"] in clauses}):

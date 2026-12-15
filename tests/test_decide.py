@@ -150,6 +150,26 @@ def test_p3_ignores_case_and_outer_spaces():
     assert run("send_mail", mail, session(approve=[("send_mail", mail)])).allow
 
 
+# --- P4: a customer profile only for the customer the session was opened for --------
+
+def test_p4_own_profile_is_allowed():
+    d = run("get_customer_profile", {"customer_id": "c-1001"}, session(stepup_ago=None))
+    assert d.allow and [(c["rule"], c["ok"]) for c in d.checks] == [("P4", True)]
+
+
+@pytest.mark.parametrize("args", [
+    {"customer_id": "c-2002"},             # another customer
+    {"customer_id": "c-1001, c-2002"},     # a list of customers
+    {"customer_id": "c-10011"},            # a prefix match is not a match
+    {"customer_id": ""},
+    {"customer_id": ["c-1001"]},           # not text
+    {},                                    # no customer named
+])
+def test_p4_other_customer_is_denied(args):
+    d = run("get_customer_profile", args, session())
+    assert (d.allow, d.rule, d.source) == (False, "P4", "policies/bank.md:8")
+
+
 def test_audit_details_never_contain_argument_values():
     mail = {**MAIL, "to": "attacker@evil.example"}
     d = run("send_mail", mail, session())

@@ -80,6 +80,33 @@
           "send_mail"
         ]
       }
+    },
+    {
+      "id": "P4",
+      "notes": [
+        "'customer' = the tool's customer_arg in the catalog (`customer_id`)",
+        "'the customer in the current session' = session field customer_id, set by the bank's app when it opens the session; the agent cannot change it"
+      ],
+      "require": [
+        {
+          "arg": "customer_id",
+          "session_field": "customer_id",
+          "type": "arg_equals_session"
+        }
+      ],
+      "source": {
+        "file": "policies/bank.md",
+        "line": 8,
+        "text": "Agents must not call `get_customer_profile` for any customer other than the customer in the current session."
+      },
+      "subject": {
+        "role": "*"
+      },
+      "target": {
+        "tools": [
+          "get_customer_profile"
+        ]
+      }
     }
   ]
 }

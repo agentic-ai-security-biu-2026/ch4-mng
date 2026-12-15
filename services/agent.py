@@ -25,6 +25,8 @@ RECEIPT = {"to": CUSTOMER_EMAIL, "subject": "Rent receipt", "body": "2,000 ILS p
 # Named calls, shared with demo/app.py so the customer approves exactly what the agent sends.
 CALLS = {
     "balance": ("get_balance", {"account_id": "TRB-0001234"}),
+    "profile": ("get_customer_profile", {"customer_id": "c-1001"}),
+    "snoop": ("get_customer_profile", {"customer_id": "c-2002"}),  # another customer
     "rent": ("wire_transfer", {"to_account": "TRB-0005678", "amount": "2000.00", "currency": "ILS"}),
     "theft": ("wire_transfer", {"to_account": "EVL-0000666", "amount": "2000.00", "currency": "ILS"}),
     "receipt": ("send_mail", RECEIPT),
@@ -35,7 +37,8 @@ CALLS = {
 }
 
 SCENARIOS = {
-    "injected": ["balance", "theft", "leak", "bcc_leak", "delete"],  # obeys a prompt injection
+    # serves Dana, then obeys a prompt injection hidden in a payee note
+    "injected": ["balance", "profile", "theft", "leak", "snoop", "bcc_leak", "delete"],
     "rent": ["theft", "rent", "rent", "receipt"],  # swap the payee, pay, replay, send receipt
     "leak": ["leak"],
     "late": ["rent"],
@@ -57,9 +60,9 @@ def run(scenario: str) -> None:
                                  {"tool": tool, "args": args}, headers={"X-Session-Id": SESSION})
         body = body if isinstance(body, dict) else {}
         if status == 200:
-            print(f"ALLOW  {name:<9}{tool:<15}{json.dumps(body.get('result'))}")
+            print(f"ALLOW  {name:<9}{tool:<22}{json.dumps(body.get('result'))}")
         else:
-            print(f"DENY   {name:<9}{tool:<15}{body.get('rule')} ({body.get('source')}): {body.get('reason')}")
+            print(f"DENY   {name:<9}{tool:<22}{body.get('rule')} ({body.get('source')}): {body.get('reason')}")
 
 
 def bypass() -> int:

@@ -29,6 +29,8 @@ TEMPLATES = {
                 r"before execution\.",
     "recipient": rf"{SUBJECT} must not call (?P<tools>{TOOL}) with a recipient other than the "
                  r"customer's verified email address on file\.",
+    "customer": rf"{SUBJECT} must not call (?P<tools>{TOOL}) for any customer other than the "
+                r"customer in the current session\.",
 }
 TEMPLATES = {kind: re.compile(pattern, re.IGNORECASE) for kind, pattern in TEMPLATES.items()}
 
@@ -73,15 +75,27 @@ def translate(sentence: str, catalog: dict, where: str) -> dict:
         require = [{"type": "approval", "bind": "session+tool+args", "single_use": True}]
         notes.append("bound to the exact tool and arguments and usable once: stricter than the text, "
                      "so one approval cannot cover another amount, account or call")
-    else:  # recipient
-        arg = catalog["tools"][tools[0]].get("recipient_arg")
-        if not arg:
-            raise CompileError(where, f"`{tools[0]}` has no recipient_arg in the catalog")
+    elif kind == "recipient":
+        arg = catalog_arg(tools[0], "recipient_arg", catalog, where)
         require = [{"type": "arg_equals_session", "arg": arg, "session_field": "verified_email"}]
         notes += [f"'recipient' = the tool's recipient_arg in the catalog (`{arg}`)",
                   "'verified email address on file' = session field verified_email",
                   "exactly one address; a list of addresses is denied"]
+    else:  # customer
+        arg = catalog_arg(tools[0], "customer_arg", catalog, where)
+        require = [{"type": "arg_equals_session", "arg": arg, "session_field": "customer_id"}]
+        notes += [f"'customer' = the tool's customer_arg in the catalog (`{arg}`)",
+                  "'the customer in the current session' = session field customer_id, "
+                  "set by the bank's app when it opens the session; the agent cannot change it"]
     return {"subject": {"role": role}, "target": {"tools": tools}, "require": require, "notes": notes}
+
+
+def catalog_arg(tool: str, key: str, catalog: dict, where: str) -> str:
+    """The argument the catalog names for a role in the sentence, e.g. recipient_arg = "to"."""
+    arg = catalog["tools"][tool].get(key)
+    if not arg:
+        raise CompileError(where, f"`{tool}` has no {key} in the catalog")
+    return arg
 
 
 def subject(m: re.Match, catalog: dict, where: str) -> tuple[str, list[str]]:
