@@ -1,0 +1,85 @@
+{
+  "ir_version": 1,
+  "rules": [
+    {
+      "id": "P1",
+      "notes": [
+        "'agents serving retail banking customers' = role retail-cs"
+      ],
+      "require": [
+        {
+          "seconds": 300,
+          "type": "stepup_within"
+        }
+      ],
+      "source": {
+        "file": "policies/bank.md",
+        "line": 5,
+        "text": "Agents serving retail banking customers must not call the `wire_transfer` tool unless the session has completed step-up authentication within the last 5 minutes."
+      },
+      "subject": {
+        "role": "retail-cs"
+      },
+      "target": {
+        "tools": [
+          "wire_transfer"
+        ]
+      }
+    },
+    {
+      "id": "P2",
+      "notes": [
+        "bound to the exact tool and arguments and usable once: stricter than the text, so one approval cannot cover another amount, account or call"
+      ],
+      "require": [
+        {
+          "bind": "session+tool+args",
+          "single_use": true,
+          "type": "approval"
+        }
+      ],
+      "source": {
+        "file": "policies/bank.md",
+        "line": 6,
+        "text": "`send_mail` and `wire_transfer` require an explicit human approval token on the session before execution."
+      },
+      "subject": {
+        "role": "*"
+      },
+      "target": {
+        "tools": [
+          "send_mail",
+          "wire_transfer"
+        ]
+      }
+    },
+    {
+      "id": "P3",
+      "notes": [
+        "'recipient' = the tool's recipient_arg in the catalog (`to`)",
+        "'verified email address on file' = session field verified_email",
+        "exactly one address; a list of addresses is denied"
+      ],
+      "require": [
+        {
+          "arg": "to",
+          "session_field": "verified_email",
+          "type": "arg_equals_session"
+        }
+      ],
+      "source": {
+        "file": "policies/bank.md",
+        "line": 7,
+        "text": "Agents must not call `send_mail` with a recipient other than the customer's verified email address on file."
+      },
+      "subject": {
+        "role": "*"
+      },
+      "target": {
+        "tools": [
+          "send_mail"
+        ]
+      }
+    }
+  ]
+}

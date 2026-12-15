@@ -15,7 +15,9 @@ recipient_arg = "to"
 [tools.wire_transfer]
 args = ["to_account", "amount", "currency"]
 
+# `serves` is how policies name the role: "Agents serving <serves> ...".
 [roles.retail-cs]
+serves = "retail banking customers"
 tools = ["get_balance", "get_customer_profile", "send_mail", "wire_transfer"]
 
 # Agents and their roles. The token itself is a secret: it lives only in

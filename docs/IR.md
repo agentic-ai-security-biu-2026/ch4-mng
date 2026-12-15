@@ -33,10 +33,12 @@ A call to a covered tool is allowed only if every condition in `require` holds. 
 - **Default deny:** a tool that is not listed for the caller's role in `config/catalog.toml` is denied.
 - **Strict arguments:** an argument that the catalog does not declare for the tool is denied (so `cc` or `bcc` cannot sneak past the recipient rule).
 - **Deny-overrides:** when several rules cover one call, each of them must allow it.
-- **Fail closed:** a `- P<n>:` line that matches no template stops the build. A missing or invalid `enforce.json` makes the gateway deny every call.
+- **Fail closed:** a `- P<n>:` line that matches no template stops the build, and so does a line that looks like a clause but is malformed (`- P4 Agents…`), an unknown tool or an unknown audience. A missing or invalid `enforce.json` makes the gateway deny every call.
 - **Trusted facts only:** step-up time, approvals and the verified email come from the session service, and the caller's identity comes from its token. None of them come from what the agent sends.
 
 ## Expected IR for `policies/bank.md`
+
+`tests/test_polc.py` checks that the compiler's output equals the two JSON blocks on this page, so this page cannot drift from the code.
 
 ```json
 {
@@ -64,7 +66,7 @@ A call to a covered tool is allowed only if every condition in `require` holds. 
       "subject": {"role": "*"},
       "target": {"tools": ["send_mail", "wire_transfer"]},
       "require": [{"type": "approval", "bind": "session+tool+args", "single_use": true}],
-      "notes": ["binding to the exact tool and arguments, and single use, are stricter than the text: approving 2,000 ILS to the landlord must not let the agent send another amount, to another account, or twice"]
+      "notes": ["bound to the exact tool and arguments and usable once: stricter than the text, so one approval cannot cover another amount, account or call"]
     },
     {
       "id": "P3",

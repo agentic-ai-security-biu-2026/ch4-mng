@@ -11,6 +11,8 @@ fi
 # so the audit folder must be writable by the group.
 mkdir -p audit && chmod g+w audit
 
+python3 -m polc compile policies/bank.md   # English policy -> build/enforce.json
+
 $COMPOSE up -d --build gateway session-svc tools-mock
 for _ in $(seq 30); do curl -fs 127.0.0.1:8090/healthz >/dev/null && break; sleep 0.5; done
 
