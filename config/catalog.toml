@@ -1,0 +1,19 @@
+# Tool catalog: which tools exist, which arguments each one accepts, and which
+# tools each agent role may call at all. Policies add conditions on top of this.
+# A tool, role or argument that is not listed here is denied (default deny).
+
+[tools.get_balance]
+args = ["account_id"]
+
+[tools.get_customer_profile]
+args = ["customer_id"]
+
+[tools.send_mail]
+args = ["to", "subject", "body"]
+recipient_arg = "to"
+
+[tools.wire_transfer]
+args = ["to_account", "amount", "currency"]
+
+[roles.retail-cs]
+tools = ["get_balance", "get_customer_profile", "send_mail", "wire_transfer"]
