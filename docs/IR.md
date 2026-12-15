@@ -25,7 +25,7 @@ A call to a covered tool is allowed only if every condition in `require` holds. 
 | Type | Parameters | Checked against |
 |---|---|---|
 | `stepup_within` | `seconds` (allowed if age ≤ seconds) | session service: time since the session's last step-up |
-| `approval` | `bind` = `session+tool`, `single_use` | session service: an unused approval for this session and this tool |
+| `approval` | `bind` = `session+tool+args`, `single_use` | session service: an unused approval for this session, this tool and these exact arguments |
 | `arg_equals_session` | `arg`, `session_field` | the call's argument must equal a value the session service holds (one value, trimmed, case-insensitive) |
 
 ## Defaults and combining
@@ -34,7 +34,7 @@ A call to a covered tool is allowed only if every condition in `require` holds. 
 - **Strict arguments:** an argument that the catalog does not declare for the tool is denied (so `cc` or `bcc` cannot sneak past the recipient rule).
 - **Deny-overrides:** when several rules cover one call, each of them must allow it.
 - **Fail closed:** a `- P<n>:` line that matches no template stops the build. A missing or invalid `enforce.json` makes the gateway deny every call.
-- **Trusted facts only:** step-up time, approvals and the verified email come from the session service, never from what the agent sends.
+- **Trusted facts only:** step-up time, approvals and the verified email come from the session service, and the caller's identity comes from its token. None of them come from what the agent sends.
 
 ## Expected IR for `policies/bank.md`
 
@@ -63,8 +63,8 @@ A call to a covered tool is allowed only if every condition in `require` holds. 
       },
       "subject": {"role": "*"},
       "target": {"tools": ["send_mail", "wire_transfer"]},
-      "require": [{"type": "approval", "bind": "session+tool", "single_use": true}],
-      "notes": ["binding to one tool and single use are stricter than the text, to stop approval replay"]
+      "require": [{"type": "approval", "bind": "session+tool+args", "single_use": true}],
+      "notes": ["binding to the exact tool and arguments, and single use, are stricter than the text: approving 2,000 ILS to the landlord must not let the agent send another amount, to another account, or twice"]
     },
     {
       "id": "P3",
@@ -88,13 +88,16 @@ A call to a covered tool is allowed only if every condition in `require` holds. 
 
 ## Compiled form: `build/enforce.json`
 
-The compiler copies the role and argument lists from the catalog and indexes checks by tool, so the gateway does one lookup per call.
+The compiler copies the agent, role and argument lists from the catalog and indexes checks by tool, so the gateway does one lookup per call. Message formats between the parts are in [CONTRACTS.md](CONTRACTS.md).
 
 ```json
 {
   "enforce_version": 1,
   "default": "deny",
   "combine": "deny-overrides",
+  "agents": {
+    "penny": {"role": "retail-cs", "token_env": "PENNY_TOKEN"}
+  },
   "roles": {
     "retail-cs": ["get_balance", "get_customer_profile", "send_mail", "wire_transfer"]
   },
@@ -107,7 +110,7 @@ The compiler copies the role and argument lists from the catalog and indexes che
   "checks": {
     "send_mail": [
       {"rule": "P2", "source": "policies/bank.md:6", "subject": "*",
-       "type": "approval", "bind": "session+tool", "single_use": true},
+       "type": "approval", "bind": "session+tool+args", "single_use": true},
       {"rule": "P3", "source": "policies/bank.md:7", "subject": "*",
        "type": "arg_equals_session", "arg": "to", "session_field": "verified_email"}
     ],
@@ -115,7 +118,7 @@ The compiler copies the role and argument lists from the catalog and indexes che
       {"rule": "P1", "source": "policies/bank.md:5", "subject": "retail-cs",
        "type": "stepup_within", "seconds": 300},
       {"rule": "P2", "source": "policies/bank.md:6", "subject": "*",
-       "type": "approval", "bind": "session+tool", "single_use": true}
+       "type": "approval", "bind": "session+tool+args", "single_use": true}
     ]
   }
 }

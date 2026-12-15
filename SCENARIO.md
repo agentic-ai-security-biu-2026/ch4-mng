@@ -30,7 +30,7 @@ Retail banking · ~400,000 customers · ~1,200 employees. The compliance team wr
 
 > `send_mail` and `wire_transfer` require an explicit human approval token on the session before execution.
 
-**Intended control:** the customer confirms the specific action in the banking app, a channel Penny cannot reach. The session service records an approval bound to *this session + this tool*, and the gateway consumes it on use. No approval, an approval for a different tool, or a reused approval → **deny**.
+**Intended control:** the customer confirms the specific action in the banking app, a channel Penny cannot reach. The session service records an approval bound to *this session, this tool and these exact arguments*, and the gateway consumes it on use. No approval, an approval for a different tool or different arguments (another amount or account), or a reused approval → **deny**.
 
 *Translation note:* sample Policy F also covers "any tool that mutates customer records". We leave that clause out because the set of such tools is not defined; it is listed as a residual gap.
 

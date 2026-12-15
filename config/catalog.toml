@@ -17,3 +17,9 @@ args = ["to_account", "amount", "currency"]
 
 [roles.retail-cs]
 tools = ["get_balance", "get_customer_profile", "send_mail", "wire_transfer"]
+
+# Agents and their roles. The token itself is a secret: it lives only in
+# the environment variable named here (set in .env, never committed).
+[agents.penny]
+role = "retail-cs"
+token_env = "PENNY_TOKEN"
