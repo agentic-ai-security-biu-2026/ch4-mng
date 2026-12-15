@@ -23,7 +23,19 @@ python3 -m polc compile policies/bank.md
 
 say "Start gateway, session-svc and tools-mock"
 $COMPOSE up -d --build gateway session-svc tools-mock >/dev/null 2>&1
-for _ in $(seq 30); do curl -fs 127.0.0.1:8090/healthz >/dev/null && break; sleep 0.5; done
+# The gateway reads build/enforce.json once, when it starts, and /healthz
+# reports the hash of what it loaded. If the stack was already running with an
+# older policy, restart the gateway so the policy compiled above is enforced.
+want=$(sha256sum build/enforce.json | cut -d' ' -f1)
+gateway_sha() { curl -fs 127.0.0.1:8090/healthz 2>/dev/null |
+                python3 -c 'import json,sys; print(json.load(sys.stdin).get("enforce_sha256") or "")' 2>/dev/null || true; }
+for _ in $(seq 30); do have=$(gateway_sha); [ -n "$have" ] && break; sleep 0.5; done
+if [ "$have" != "$want" ]; then
+  $COMPOSE restart gateway >/dev/null 2>&1
+  for _ in $(seq 30); do have=$(gateway_sha); [ "$have" = "$want" ] && break; sleep 0.5; done
+fi
+[ "$have" = "$want" ] || { echo "the gateway is not enforcing build/enforce.json" >&2; exit 1; }
+echo "gateway enforces build/enforce.json (sha256 ${want:0:12})"
 for _ in $(seq 30); do SID=$(python3 -m demo.app new-session 2>/dev/null) && break; sleep 0.5; done
 echo "session $SID for customer c-1001 (Dana)"
 

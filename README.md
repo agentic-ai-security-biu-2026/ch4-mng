@@ -51,7 +51,7 @@ The script compiles the policy, builds one small Red Hat UBI image, starts three
 Proof: 5 allowed, 9 denied; denied calls that reached a tool: 0; tool runs without an allow line (all sessions): 0
 ```
 
-The script uses `podman-compose` if it is installed, otherwise `docker compose`; to choose, run `COMPOSE="docker compose" ./demo/run.sh`. Stop the stack with `podman-compose down` or `docker compose down`.
+The script uses `podman-compose` if it is installed, otherwise `docker compose`; to choose, run `COMPOSE="docker compose" ./demo/run.sh`. Stop the stack with `podman-compose down` or `docker compose down`. After you edit `policies/bank.md`, run the script again: it recompiles the policy, and restarts the gateway if it is still enforcing an older one.
 
 Run the tests (62, about 0.1 s):
 
