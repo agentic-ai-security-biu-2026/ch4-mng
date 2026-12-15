@@ -58,14 +58,15 @@ Content-Type: application/json
 
 ### Decision order
 
-Steps run in order and stop at the first deny. Every request, allowed or not, writes exactly one audit line before the reply. If that line cannot be written, the call is denied (no audit, no action).
+Steps run in order and stop at the first deny.
 
 1. Parse the body → else 400, rule `request`.
-2. Find the agent by its bearer token → else 401, rule `auth`.
-3. Fetch the session named in `X-Session-Id`. It must exist and belong to this agent → else 403, rule `session`. If `session-svc` is unreachable → 403, rule `fail-closed`.
+2. Find the agent by its bearer token → else 401, rule `auth`. The agent list comes from `enforce.json`, so with no valid file every call is denied (403, rule `fail-closed`).
+3. Fetch the session named in `X-Session-Id`. The id must look like `s_` + 32 hex digits, so it cannot smuggle a path into the request to `session-svc`. The session must exist and belong to this agent → else 403, rule `session`. If `session-svc` is unreachable → 403, rule `fail-closed`.
 4. `decide()`, below → 403 with the deciding rule.
 5. Consume the approvals that `decide()` asked for. If another call spent one first → 403, rule `P2`.
-6. Forward to `tools-mock` → 200, or 502.
+6. Write the audit line, for allowed and denied calls alike. If it cannot be written → 403, rule `fail-closed` (no audit, no action).
+7. Only now forward to `tools-mock` → 200, or 502.
 
 ### `decide()`: a pure function
 
@@ -105,7 +106,7 @@ The `Decision` it returns, here for a transfer with an old step-up:
 }
 ```
 
-When the call is allowed, `consume` lists the approvals to spend, such as `[{"tool": "wire_transfer", "args_sha256": "…"}]`. The gateway spends them only after every check passed, so a call denied by P1 does not burn the customer's approval.
+When the call is allowed, `consume` lists the approvals to spend, such as `[{"rule": "P2", "source": "policies/bank.md:6", "tool": "wire_transfer", "args_sha256": "…"}]`. The gateway spends them only after every check passed, so a call denied by P1 does not burn the customer's approval.
 
 ## 3. Session service (port 8091)
 
@@ -164,7 +165,6 @@ One JSON object per line; pretty-printed here.
   "arg_names": ["amount", "currency", "to_account"],
   "args_sha256": "<64 hex>",
   "decision": "deny",
-  "status": 403,
   "rule": "P1",
   "source": "policies/bank.md:5",
   "reason": "step-up 912 s ago, limit 300 s",
@@ -179,6 +179,7 @@ One JSON object per line; pretty-printed here.
 - **No argument values.** Email bodies and account numbers can be personal data. `args_sha256` is enough to match a call to its approval and its receipt.
 - **`enforce_sha256`** ties the decision to the exact compiled policy that made it.
 - **Clause → control → proof:** `source` is the clause, `rule` and `checks` are the control, and this line plus the receipts file are the proof.
+- The line records the decision, written before the call is forwarded. If an allowed call then fails in the tool (502), there is no receipt for it.
 - Rules that are not policy clauses: `request`, `auth`, `session`, `default`, `fail-closed`.
 
 ## 6. Compiler CLI

@@ -1,0 +1,74 @@
+{
+  "agents": {
+    "penny": {
+      "role": "retail-cs",
+      "token_env": "PENNY_TOKEN"
+    }
+  },
+  "args": {
+    "get_balance": [
+      "account_id"
+    ],
+    "get_customer_profile": [
+      "customer_id"
+    ],
+    "send_mail": [
+      "to",
+      "subject",
+      "body"
+    ],
+    "wire_transfer": [
+      "to_account",
+      "amount",
+      "currency"
+    ]
+  },
+  "checks": {
+    "send_mail": [
+      {
+        "bind": "session+tool+args",
+        "rule": "P2",
+        "single_use": true,
+        "source": "policies/bank.md:6",
+        "subject": "*",
+        "type": "approval"
+      },
+      {
+        "arg": "to",
+        "rule": "P3",
+        "session_field": "verified_email",
+        "source": "policies/bank.md:7",
+        "subject": "*",
+        "type": "arg_equals_session"
+      }
+    ],
+    "wire_transfer": [
+      {
+        "rule": "P1",
+        "seconds": 300,
+        "source": "policies/bank.md:5",
+        "subject": "retail-cs",
+        "type": "stepup_within"
+      },
+      {
+        "bind": "session+tool+args",
+        "rule": "P2",
+        "single_use": true,
+        "source": "policies/bank.md:6",
+        "subject": "*",
+        "type": "approval"
+      }
+    ]
+  },
+  "combine": "deny-overrides",
+  "default": "deny",
+  "enforce_version": 1,
+  "roles": {
+    "retail-cs": [
+      "get_balance",
+      "get_customer_profile",
+      "send_mail",
+      "wire_transfer"
+    ]
+  }
+}

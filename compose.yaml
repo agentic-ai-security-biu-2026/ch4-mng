@@ -1,10 +1,62 @@
-# Challenge#4 — OpenShell + MCP/tool gateway stub only.
-# NL policy → control; OpenShell-shaped YAML is a valid compile target.
-# Paths assume monorepo layout: starter next to ../lab/
-# No reference challenge implementation ships here.
+# Challenge#4 — Team MNG: policy enforcement stack (see docs/CONTRACTS.md).
+#   podman compose up -d                      gateway, session-svc, tools-mock
+#   podman compose run --rm agent <scenario>  the scripted agent, on demand
+# The organizers' OpenShell services are kept behind the "openshell" profile.
+
+x-service: &service
+  image: localhost/ch4-mng:dev
+  build:
+    context: .
+    dockerfile: Containerfile
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges"]
+  stop_signal: SIGKILL
+  stop_grace_period: 1s
 
 services:
+  gateway:
+    <<: *service
+    command: ["python3", "-m", "services.gateway"]
+    networks: [agent_net, backend_net]
+    ports: ["127.0.0.1:${GATEWAY_PORT:-8090}:8090"]
+    environment:
+      PENNY_TOKEN: ${PENNY_TOKEN:-}
+      SESSION_GATEWAY_TOKEN: ${SESSION_GATEWAY_TOKEN:-}
+      TOOLS_TOKEN: ${TOOLS_TOKEN:-}
+    volumes:
+      - ./build:/policy:ro,z
+      - ./audit:/audit:z
+
+  session-svc:
+    <<: *service
+    command: ["python3", "-m", "services.session_svc"]
+    networks: [backend_net, app_net]
+    ports: ["127.0.0.1:${SESSION_PORT:-8091}:8091"]
+    environment:
+      SESSION_GATEWAY_TOKEN: ${SESSION_GATEWAY_TOKEN:-}
+      APP_TOKEN: ${APP_TOKEN:-}
+
+  tools-mock:
+    <<: *service
+    command: ["python3", "-m", "services.tools_mock"]
+    networks: [backend_net]
+    environment:
+      TOOLS_TOKEN: ${TOOLS_TOKEN:-}
+    volumes:
+      - ./audit:/audit:z
+
+  agent:
+    <<: *service
+    profiles: ["agent"]
+    entrypoint: ["python3", "-m", "services.agent"]
+    networks: [agent_net]
+    environment:
+      PENNY_TOKEN: ${PENNY_TOKEN:-}
+      SESSION_ID: ${SESSION_ID:-}
+
   openshell-init:
+    profiles: ["openshell"]
     image: quay.io/ai-openshell/gateway:${OPENSHELL_TAG:-latest}
     user: "0"
     restart: "no"
@@ -15,6 +67,7 @@ services:
       - ${OPENSHELL_DATA:-/tmp/openshell-biu-lab}:/var/lib/openshell:z
 
   openshell-gateway:
+    profiles: ["openshell"]
     image: quay.io/ai-openshell/gateway:${OPENSHELL_TAG:-latest}
     user: "0"
     security_opt: ["label=disable"]
@@ -36,16 +89,8 @@ services:
       HOME: /var/lib/openshell
       DOCKER_HOST: unix:///var/run/docker.sock
 
-  mcp-gateway:
-    image: ghcr.io/agentic-ai-security-biu-2026/mcp-gateway-stub:v1
-    build:
-      context: ../lab/mcp-gateway-stub
-    stop_signal: SIGKILL
-    stop_grace_period: 1s
-    ports:
-      - "127.0.0.1:${MCP_GATEWAY_PORT:-8090}:8090"
-    environment:
-      GATEWAY_TOKEN: ${GATEWAY_TOKEN:-lab-gateway-token}
-      TOOL_ALLOWLIST: ${TOOL_ALLOWLIST:-}
-      TF_API_KEY: ${TF_API_KEY:-}
-      TF_BASE_URL: ${TF_BASE_URL:-}
+networks:
+  agent_net: {}
+  backend_net:
+    internal: true
+  app_net: {}
