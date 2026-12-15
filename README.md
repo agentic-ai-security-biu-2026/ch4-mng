@@ -3,7 +3,7 @@
 - **Team:** MNG
 - **Members:** Gali Oved (@GaliOved), Maya Gedalya (@mayagedalya), Nataf Cohen (@NatafCohen)
 - **Challenge:** #4 — Policy Compiler
-- **Demo:** coming soon
+- **Demo:** [slides (PDF)](docs/slides.pdf), 9 slides: one blocked attack, the live demo output and an honest residual gap
 - **How to run:** [Quick start](#quick-start) below. No API key and no LLM needed.
 
 A bank writes its AI policy in English. We compile those sentences, **offline**, into rules that a gateway enforces on every tool call an AI agent makes. Every decision is logged with a pointer back to the exact sentence that made it, and a denied call never reaches a tool.
