@@ -33,8 +33,8 @@ A call to a covered tool is allowed only if every condition in `require` holds. 
 - **Default deny:** a tool that is not listed for the caller's role in `config/catalog.toml` is denied.
 - **Strict arguments:** an argument that the catalog does not declare for the tool is denied (so `cc` or `bcc` cannot sneak past the recipient rule).
 - **Deny-overrides:** when several rules cover one call, each of them must allow it.
-- **Fail closed:** a `- P<n>:` line that matches no template stops the build, and so does a line that looks like a clause but is malformed (`- P4 Agents…`), an unknown tool or an unknown audience. A missing or invalid `enforce.json` makes the gateway deny every call.
-- **Trusted facts only:** step-up time, approvals and the verified email come from the session service, and the caller's identity comes from its token. None of them come from what the agent sends.
+- **Fail closed:** a `- P<n>:` line that matches no template stops the build, and so does a line that looks like a clause but is malformed (`- P1 Agents…`, no colon), an unknown tool or an unknown audience. A missing or invalid `enforce.json` makes the gateway deny every call.
+- **Trusted facts only:** step-up time, approvals, the verified email and the session's customer come from the session service, and the caller's identity comes from its token. None of them come from what the agent sends.
 
 ## Expected IR for `policies/bank.md`
 
@@ -83,6 +83,21 @@ A call to a covered tool is allowed only if every condition in `require` holds. 
         "'verified email address on file' = session field verified_email",
         "exactly one address; a list of addresses is denied"
       ]
+    },
+    {
+      "id": "P4",
+      "source": {
+        "file": "policies/bank.md",
+        "line": 8,
+        "text": "Agents must not call `get_customer_profile` for any customer other than the customer in the current session."
+      },
+      "subject": {"role": "*"},
+      "target": {"tools": ["get_customer_profile"]},
+      "require": [{"type": "arg_equals_session", "arg": "customer_id", "session_field": "customer_id"}],
+      "notes": [
+        "'customer' = the tool's customer_arg in the catalog (`customer_id`)",
+        "'the customer in the current session' = session field customer_id, set by the bank's app when it opens the session; the agent cannot change it"
+      ]
     }
   ]
 }
@@ -110,6 +125,10 @@ The compiler copies the agent, role and argument lists from the catalog and inde
     "wire_transfer": ["to_account", "amount", "currency"]
   },
   "checks": {
+    "get_customer_profile": [
+      {"rule": "P4", "source": "policies/bank.md:8", "subject": "*",
+       "type": "arg_equals_session", "arg": "customer_id", "session_field": "customer_id"}
+    ],
     "send_mail": [
       {"rule": "P2", "source": "policies/bank.md:6", "subject": "*",
        "type": "approval", "bind": "session+tool+args", "single_use": true},
@@ -126,4 +145,4 @@ The compiler copies the agent, role and argument lists from the catalog and inde
 }
 ```
 
-`get_balance` and `get_customer_profile` have no checks, so the `retail-cs` role may call them at any time (with declared arguments only).
+`get_balance` has no checks, so the `retail-cs` role may call it at any time (with declared arguments only).

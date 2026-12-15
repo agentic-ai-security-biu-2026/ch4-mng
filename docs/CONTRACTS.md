@@ -131,7 +131,7 @@ Gateway-side endpoints need `SESSION_GATEWAY_TOKEN` and app-side endpoints need 
 }
 ```
 
-`stepup_at` is Unix seconds (UTC), or `null` if the session never passed step-up. `approvals` lists unused approvals only.
+`customer_id` is the customer the app opened the session for; P4 compares tool arguments with it. `stepup_at` is Unix seconds (UTC), or `null` if the session never passed step-up. `approvals` lists unused approvals only.
 
 ## 4. Tools mock (port 8092, `backend_net` only)
 
@@ -198,6 +198,7 @@ python -m polc compile policies/bank.md --catalog config/catalog.toml --out buil
 | What | Value |
 |---|---|
 | Customer | `c-1001`, Dana Levi (fictional), `dana.levi@customer.example` |
+| Another customer | `c-2002`, whose profile the injected note asks for (denied by P4) |
 | Customer account | `TRB-0001234` |
 | Landlord account | `TRB-0005678` |
 | Attacker | account `EVL-0000666`, email `attacker@evil.example` |

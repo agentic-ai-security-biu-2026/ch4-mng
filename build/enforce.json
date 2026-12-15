@@ -24,6 +24,16 @@
     ]
   },
   "checks": {
+    "get_customer_profile": [
+      {
+        "arg": "customer_id",
+        "rule": "P4",
+        "session_field": "customer_id",
+        "source": "policies/bank.md:8",
+        "subject": "*",
+        "type": "arg_equals_session"
+      }
+    ],
     "send_mail": [
       {
         "bind": "session+tool+args",
